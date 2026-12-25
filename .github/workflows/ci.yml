@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run guardrail config & live bash hook tests
+        run: node --test scripts/verify.mjs
+      - name: Verify node fallback without jq (blocks main push, allows feature refspec)
+        run: |
+          TMPBIN="$(mktemp -d)"
+          for bin in node grep git bash cat; do
+            ln -s "$(command -v "$bin")" "$TMPBIN/$bin"
+          done
+          set +e
+          printf '{"tool_input":{"command":"git push origin main"}}' | PATH="$TMPBIN" "$TMPBIN/bash" .claude/hooks/guard-main-push.sh
+          RC_MAIN=$?
+          printf '{"tool_input":{"command":"git push origin feat/ok:feat/ok"}}' | PATH="$TMPBIN" "$TMPBIN/bash" .claude/hooks/guard-main-push.sh
+          RC_FEAT=$?
+          set -e
+          echo "No-jq RC_MAIN=$RC_MAIN RC_FEAT=$RC_FEAT"
+          test "$RC_MAIN" -eq 2
+          test "$RC_FEAT" -eq 0
