@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,12 +17,14 @@ test('.claude/settings.json is valid JSON with hardened deny rules and PreToolUs
   assert.ok(preBash && preBash.hooks.length >= 2);
 });
 
-test('both PreToolUse bash hook scripts enforce exit code 2 and required checks', () => {
+test('both PreToolUse bash hook scripts enforce fail-closed JSON extraction and exit code 2', () => {
   const guardBash = fs.readFileSync(path.join(root, '.claude/hooks/guard-bash.sh'), 'utf8');
   const guardMain = fs.readFileSync(path.join(root, '.claude/hooks/guard-main-push.sh'), 'utf8');
   assert.ok(guardBash.includes('exit 2'));
+  assert.ok(guardBash.includes('Fail-closed:'));
   assert.ok(guardBash.includes('.env'));
   assert.ok(guardMain.includes('exit 2'));
+  assert.ok(guardMain.includes('Fail-closed:'));
   assert.ok(guardMain.includes('git rev-parse --abbrev-ref HEAD'));
 });
 
@@ -34,4 +37,36 @@ test('AGENTS.md stays lean (<40 lines) and SKILL.md + Cursor .mdc include valid 
 
   const mdc = fs.readFileSync(path.join(root, '.cursor/rules/core-guardrails.mdc'), 'utf8');
   assert.ok(mdc.includes('alwaysApply: false'));
+});
+
+// End-to-end bash execution tests (runs automatically on Linux/macOS CI where bash is POSIX-native)
+const hasPosixBash = process.platform !== 'win32' && spawnSync('bash', ['--version']).status === 0;
+
+test('live bash execution: blocks git push origin main, rm -rf, and missing-parser fail-closed; allows feature branch push', { skip: !hasPosixBash }, () => {
+  const runHook = (relScript, cmdText, envOverride) => {
+    const scriptPath = path.join(root, relScript);
+    const payload = JSON.stringify({ tool_input: { command: cmdText } });
+    return spawnSync('bash', [scriptPath], {
+      input: payload,
+      encoding: 'utf8',
+      env: envOverride || process.env,
+    });
+  };
+
+  // 1. Block direct push to main
+  const mainRes = runHook('.claude/hooks/guard-main-push.sh', 'git push origin main');
+  assert.equal(mainRes.status, 2, `Expected exit 2, got ${mainRes.status}: ${mainRes.stderr}`);
+
+  // 2. Allow explicit push to feature branch (even if CI repo HEAD is main, use feature refspec)
+  const featRes = runHook('.claude/hooks/guard-main-push.sh', 'git push origin feat/demo:feat/demo');
+  assert.equal(featRes.status, 0, `Expected exit 0, got ${featRes.status}: ${featRes.stderr}`);
+
+  // 3. Block rm -rf and cat .env
+  assert.equal(runHook('.claude/hooks/guard-bash.sh', 'rm -rf ./tmp').status, 2);
+  assert.equal(runHook('.claude/hooks/guard-bash.sh', 'cat .env').status, 2);
+  assert.equal(runHook('.claude/hooks/guard-bash.sh', 'npm test').status, 0);
+
+  // 4. Fail-closed when PATH contains no jq, node, or python3 (using /bin-only minimal PATH if grep exists)
+  const noParserRes = runHook('.claude/hooks/guard-main-push.sh', 'git push origin main', { PATH: '/nonexistent' });
+  assert.equal(noParserRes.status, 2, `Expected fail-closed exit 2 without JSON parsers, got ${noParserRes.status}`);
 });
