@@ -36,16 +36,16 @@ if [ -z "$CMD" ]; then
 fi
 
 # 1. Block recursive force delete
-if printf '%s' "$CMD" | grep -Eiq '(^|[;&|[:space:]"'''])rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*f|(^|[;&|[:space:]"'''])rm[[:space:]]+-[a-zA-Z]*f[a-zA-Z]*r'; then
+if printf '%s' "$CMD" | grep -Eiq '(^|[;&|[:space:]"'\''])rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*f|(^|[;&|[:space:]"'\''])rm[[:space:]]+-[a-zA-Z]*f[a-zA-Z]*r'; then
   block "Destructive 'rm -rf' is blocked. Ask the user to run it manually if truly needed."
 fi
 
 # 2. Block git force push & hard reset
-if printf '%s' "$CMD" | grep -Eiq '(^|[;&|[:space:]"'''])git[[:space:]]+push[[:space:]].*(--force|-f([[:space:]]|$))'; then
+if printf '%s' "$CMD" | grep -Eiq '(^|[;&|[:space:]"'\''])git[[:space:]]+push[[:space:]].*(--force|-f([[:space:]]|$))'; then
   block "'git push --force' is blocked by safety policy."
 fi
 
-if printf '%s' "$CMD" | grep -Eiq '(^|[;&|[:space:]"'''])git[[:space:]]+reset[[:space:]]+--hard'; then
+if printf '%s' "$CMD" | grep -Eiq '(^|[;&|[:space:]"'\''])git[[:space:]]+reset[[:space:]]+--hard'; then
   block "'git reset --hard' is blocked to protect uncommitted work."
 fi
 
