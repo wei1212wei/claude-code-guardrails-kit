@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -43,10 +44,12 @@ test('AGENTS.md stays lean (<40 lines) and SKILL.md + Cursor .mdc include valid 
 const hasPosixBash = process.platform !== 'win32' && spawnSync('bash', ['--version']).status === 0;
 
 test('live bash execution: blocks git push origin main, rm -rf, and missing-parser fail-closed; allows feature branch push', { skip: !hasPosixBash }, () => {
+  const bashBin = spawnSync('which', ['bash'], { encoding: 'utf8' }).stdout.trim() || '/bin/bash';
+  const catBin = spawnSync('which', ['cat'], { encoding: 'utf8' }).stdout.trim() || '/bin/cat';
   const runHook = (relScript, cmdText, envOverride) => {
     const scriptPath = path.join(root, relScript);
     const payload = JSON.stringify({ tool_input: { command: cmdText } });
-    return spawnSync('bash', [scriptPath], {
+    return spawnSync(bashBin, [scriptPath], {
       input: payload,
       encoding: 'utf8',
       env: envOverride || process.env,
@@ -66,7 +69,13 @@ test('live bash execution: blocks git push origin main, rm -rf, and missing-pars
   assert.equal(runHook('.claude/hooks/guard-bash.sh', 'cat .env').status, 2);
   assert.equal(runHook('.claude/hooks/guard-bash.sh', 'npm test').status, 0);
 
-  // 4. Fail-closed when PATH contains no jq, node, or python3 (using /bin-only minimal PATH if grep exists)
-  const noParserRes = runHook('.claude/hooks/guard-main-push.sh', 'git push origin main', { PATH: '/nonexistent' });
-  assert.equal(noParserRes.status, 2, `Expected fail-closed exit 2 without JSON parsers, got ${noParserRes.status}`);
+  // 4. Fail-closed when PATH contains no jq, node, or python3 (only cat)
+  const noParserDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccgk-noparser-'));
+  try {
+    fs.symlinkSync(catBin, path.join(noParserDir, 'cat'));
+    const noParserRes = runHook('.claude/hooks/guard-main-push.sh', 'git push origin main', { PATH: noParserDir });
+    assert.equal(noParserRes.status, 2, `Expected fail-closed exit 2 without JSON parsers, got ${noParserRes.status}: ${noParserRes.stderr}`);
+  } finally {
+    fs.rmSync(noParserDir, { recursive: true, force: true });
+  }
 });
