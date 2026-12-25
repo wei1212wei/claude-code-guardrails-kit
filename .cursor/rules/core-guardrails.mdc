@@ -1,0 +1,21 @@
+---
+description: "Apply repository safety, testing, and secret-hygiene guardrails whenever editing source code, configuration files, or scripts. Use when modifying application logic or build scripts. Do not use for plain prose documentation edits."
+globs: "**/*.{ts,tsx,js,jsx,py,go,sh,json}"
+alwaysApply: false
+---
+
+# Core Coding Agent Guardrails
+
+## Workflow
+1. Read affected files and existing tests before proposing or applying edits.
+2. Reproduce bugs with a failing test before fixing production logic.
+3. Keep diffs minimal, readable, and strictly scoped to the current task.
+4. Run the project's test suite and linter before declaring the task complete.
+
+## Guardrails
+- Never read, echo, or commit `.env`, `.pem`, or `~/.ssh/*` secrets.
+- Never run destructive commands (`rm -rf`, `git push --force`, `git reset --hard`) without explicit confirmation.
+- Never swallow exceptions with empty `catch {}` blocks.
+
+## Verification
+Report exact files edited and actual test/lint command results observed.
