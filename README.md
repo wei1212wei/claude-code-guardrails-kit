@@ -1,11 +1,13 @@
 # Claude Code & Cursor Guardrails Starter Kit (MIT)
 
-Drop-in, battle-tested **`.claude/settings.json`**, branch-aware **`PreToolUse` safety hooks** (`exit 2`), lean **`AGENTS.md`** (`<35` lines), **`SKILL.md`**, and **Cursor `.mdc`** rules — so Claude Code and Cursor move fast without deleting uncommitted work, leaking `.env` secrets, or pushing directly to `main`.
+[![CI](https://github.com/wei1212wei/claude-code-guardrails-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/wei1212wei/claude-code-guardrails-kit/actions/workflows/ci.yml)
+
+Drop-in, battle-tested **`.claude/settings.json`**, fail-closed branch-aware **`PreToolUse` safety hooks** (`exit 2`, `v1.0.1` 3-tier JSON extraction), lean **`AGENTS.md`** (`<35` lines), **`SKILL.md`**, and **Cursor `.mdc`** rules — so Claude Code and Cursor move fast without deleting uncommitted work, leaking `.env` secrets, or pushing directly to `main`.
 
 - **Customize Visually (100% Browser-Local, Zero Uploads):** [Claude Code Hooks & Permissions Studio](https://wei1212wei.github.io/claude-hooks-builder/)
 - **Generate More Skills / Cursor `.mdc`:** [Agent SKILL.md & Cursor .mdc Studio](https://wei1212wei.github.io/ai-skill-builder/)
 - **Scrub Logs & `.env` Before Pasting to AI:** [Browser-Local Secret Redactor](https://wei1212wei.github.io/env-secret-redactor/)
-- **All 26 Free Zero-Backend Tools:** https://wei1212wei.github.io/
+- **All 27 Free Zero-Backend Tools:** https://wei1212wei.github.io/
 
 ---
 
@@ -54,6 +56,19 @@ Commit `.claude/settings.json` and `.claude/hooks/*.sh` so your whole team share
 | [MCP Tool JSON Schema Builder & Linter](https://wei1212wei.github.io/mcp-schema-builder/) | Build strict MCP `inputSchema` + TS Zod / Python FastMCP stubs & lint `mcp.json` |
 | [Repo2Prompt Local Packer](https://wei1212wei.github.io/repo-to-prompt-local/) | Pack local repo folders to XML with secret redaction & token weights (zero uploads) |
 | [LLM Token & API Cost Calculator](https://wei1212wei.github.io/llm-token-cost-calculator/) | Count EN/Code/CJK tokens, simulate 90% caching & compare 2026 model API budgets |
+
+---
+
+## Zero-Dependency MIT Starter Suite (All Green CI)
+
+| Repository | What it solves |
+| :--- | :--- |
+| [git-agent-hooks](https://github.com/wei1212wei/git-agent-hooks) | Native Git `pre-commit` & `pre-push` guardrails (zero Husky) blocking `.env`/secrets/conflicts & direct pushes to `main` across Claude Code, Cursor, Codex & terminals |
+| [claude-code-guardrails-kit](https://github.com/wei1212wei/claude-code-guardrails-kit) | Hardened `.claude/settings.json` + fail-closed `guard-bash.sh` & branch-aware `guard-main-push.sh` (`v1.0.1`) |
+| [mcp-server-minimal-starter](https://github.com/wei1212wei/mcp-server-minimal-starter) | Pure Node 18+ JSON-RPC 2.0 stdio MCP server (`0` npm deps) with E2E stdio tests |
+| [llm-prompt-eval-starter](https://github.com/wei1212wei/llm-prompt-eval-starter) | Zero-dep LLM prompt regression runner with hard-fail `assert` vs soft `warn` severities (`v1.1.0`) |
+| [ai-context-budget-cli](https://github.com/wei1212wei/ai-context-budget-cli) | Terminal & CI repo token budget, agent-rule bloat & secret-leak auditor |
+| [chrome-mv3-zero-backend-starter](https://github.com/wei1212wei/chrome-mv3-zero-backend-starter) | Review-friendly Chrome MV3 boilerplate + `privacy.html` + CWS preflight CLI |
 
 ---
 
